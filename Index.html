@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kobra 3 Print Service</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    background:#f4f4f4;
+}
+
+header{
+    background:#0077ff;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    max-width:800px;
+    margin:auto;
+    padding:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.15);
+    margin-bottom:20px;
+}
+
+button{
+    background:#0077ff;
+    color:white;
+    border:none;
+    padding:12px 20px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#005bcc;
+}
+
+.upload-box{
+    border:3px dashed #0077ff;
+    padding:30px;
+    text-align:center;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Kobra 3 3D Print Service</h1>
+    <p>Upload STL / 3MF and we will print it</p>
+</header>
+
+<div class="container">
+
+<!-- INFO -->
+<div class="card">
+    <h2>Printer Size Limit</h2>
+    <p><strong>Anycubic Kobra 3:</strong> 250 × 250 × 260 mm</p>
+</div>
+
+<!-- PAYMENT -->
+<div class="card">
+    <h2>Payment</h2>
+    <p>$5 NZD deposit required</p>
+
+    <a href="https://www.paypal.com/paypalme/YOURPAYPALNAME/5" target="_blank">
+        <button>Pay with PayPal</button>
+    </a>
+</div>
+
+<!-- UPLOAD -->
+<div class="card">
+    <h2>Upload Your Model</h2>
+
+    <div class="upload-box">
+        <p>Accepted files: STL, 3MF</p>
+
+        <input type="file" id="modelFile" accept=".stl,.3mf">
+        <br><br>
+
+        <input type="text" id="name" placeholder="Your Name" style="width:100%;padding:10px;margin-bottom:10px;">
+        <input type="email" id="email" placeholder="Your Email" style="width:100%;padding:10px;margin-bottom:10px;">
+        <textarea id="notes" placeholder="Print notes" style="width:100%;height:80px;padding:10px;"></textarea>
+
+        <br><br>
+
+        <button onclick="uploadFile()">Upload & Send Order</button>
+    </div>
+
+    <p id="result"></p>
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+
+/* =========================
+   EMAILJS (YOUR SETTINGS)
+========================= */
+emailjs.init("ZFYO6hD6_QYLHoFIO");
+
+const SERVICE_ID = "service_ornzn1p";
+const TEMPLATE_ID = "template_2ihshzl";
+
+/* =========================
+   FIREBASE CONFIG (REPLACE THIS)
+========================= */
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_AUTH_DOMAIN",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_STORAGE_BUCKET",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const storage = firebase.storage();
+
+/* =========================
+   UPLOAD FUNCTION
+========================= */
+function uploadFile(){
+
+    const file = document.getElementById("modelFile").files[0];
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const notes = document.getElementById("notes").value;
+
+    if(!file){
+        alert("Select a file first");
+        return;
+    }
+
+    const ref = storage.ref("orders/" + Date.now() + "_" + file.name);
+
+    const uploadTask = ref.put(file);
+
+    uploadTask.on("state_changed",
+
+    function progress(snapshot){
+        let percent = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        document.getElementById("result").innerHTML =
+            "Uploading: " + percent.toFixed(0) + "%";
+    },
+
+    async function complete(){
+
+        const downloadURL = await ref.getDownloadURL();
+
+        document.getElementById("result").innerHTML =
+            "✔ Upload complete! Email sent.";
+
+        emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+            customer_name: name,
+            customer_email: email,
+            file_name: file.name,
+            file_url: downloadURL,
+            print_notes: notes
+        });
+
+    },
+
+    function error(err){
+        document.getElementById("result").innerHTML =
+            "Upload failed: " + err.message;
+    });
+
+}
+
+</script>
+
+</body>
+</html>
